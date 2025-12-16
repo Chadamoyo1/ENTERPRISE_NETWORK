@@ -1,0 +1,57 @@
+hostname HO_L3_Switch
+
+no ip domain-lookup
+
+ip routing
+
+interface FastEthernet0/1
+no switchport
+ip address 10.0.0.13 255.255.255.252	 ;facing ASA_Firewall
+
+interface FastEthernet0/2                            ;facing HO_L2-Switch
+switchport trunk allowed vlan 10,20,30
+switchport trunk encapsulation dot1q
+switchport mode trunk
+
+interface GigabitEthernet0/1
+no switchport
+ip address 10.0.0.6 255.255.255.252       ;facing HO_Router
+
+! VLAN CONFIGS
+
+vlan 10
+  name HR
+
+vlan 20
+  name IT_Support
+
+vlan 30
+  name Staff
+
+! SVIs CONFIG
+
+interface Vlan10
+  ip address 192.168.10.1 255.255.255.192
+  ip helper-address 192.168.43.50
+!
+interface Vlan20
+  ip address 192.168.10.65 255.255.255.192
+  ip helper-address 192.168.43.50
+!
+interface Vlan30
+  ip address 192.168.10.129 255.255.255.192
+  ip helper-address 192.168.43.50
+
+! OSPF CONFIG
+
+router ospf 1
+  network 192.168.10.0 0.0.0.63 area 0
+  network 192.168.10.64 0.0.0.63 area 0
+  network 192.168.10.128 0.0.0.63 area 0
+  network 10.0.0.4 0.0.0.3 area 0
+
+! STATIC ROUTE TO AD NETWORK
+
+ip route 192.168.43.0 255.255.255.0 10.0.0.14 
+
+write memory

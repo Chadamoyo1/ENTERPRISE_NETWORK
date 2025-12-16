@@ -1,0 +1,58 @@
+hostname BO_L3_Switch
+
+no ip domain-lookup
+
+ip routing
+
+
+! INTERFACES CONFIG
+
+interface FastEthernet0/2                            ;Trunk port towards BO_L2_Switch
+switchport trunk encapsulation dot1q
+switchport mode trunk
+switchport trunk allowed vlan 10,20,30
+ 
+interface GigabitEthernet0/1                      ;towards BO_Router
+no switchport
+ip address 10.0.0.10 255.255.255.252
+
+
+! VLANs CONFIG
+vlan 10
+name HR
+
+vlan 20
+name IT_Support
+
+vlan 30
+name Staff
+
+! SVIs CONFIG
+
+interface Vlan10
+ip address 192.168.20.1 255.255.255.192
+ip helper-address 192.168.43.50
+
+!
+interface Vlan20
+ip address 192.168.20.65 255.255.255.192
+ip helper-address 192.168.43.50
+!
+interface Vlan30
+ip address 192.168.20.129 255.255.255.192
+ip helper-address 192.168.43.50
+
+! OSPF CONFIG
+
+router ospf 1
+network 192.168.20.0 0.0.0.63 area 0
+network 192.168.20.64 0.0.0.63 area 0
+network 192.168.20.128 0.0.0.63 area 0
+network 10.0.0.8 0.0.0.3 area 0
+!
+
+! STATIC ROUTE TO AD
+
+ip route 192.168.43.0 255.255.255.0 10.0.0.9 
+
+write memory

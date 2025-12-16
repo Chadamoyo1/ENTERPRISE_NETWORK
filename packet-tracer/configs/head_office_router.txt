@@ -1,0 +1,34 @@
+
+
+hostname HO_Router
+
+no ip domain-lookup
+
+
+! INTERFACES CONFIG
+
+interface GigabitEthernet0/0
+ip address 10.0.0.5 255.255.255.252             ;towards HO_L3_Switch
+
+interface GigabitEthernet0/1
+ip address 10.0.0.2 255.255.255.252             ; towards BO_Router
+
+!
+
+! GRE Tunnel to BO_Router
+
+interface Tunnel0
+ ip address 172.16.0.2 255.255.255.252
+ tunnel source GigabitEthernet0/1
+ tunnel destination 10.0.0.1
+
+! OSPF Config
+
+router ospf 1	
+router-id 1.1.1.1
+network 10.0.0.4 0.0.0.3 area 0
+network 172.16.0.0 0.0.0.3 area 0
+!
+ip route 192.168.43.0 255.255.255.0 10.0.0.6 
+
+write memory

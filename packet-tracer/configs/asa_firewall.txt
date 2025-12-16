@@ -1,0 +1,146 @@
+! ---------- ASA Firewall ----------
+hostname ASA-Firewall
+enable password MyPass32# encrypted
+!
+!
+! Interfaces
+interface Vlan1
+ nameif inside
+ ip address 10.0.0.14 255.255.255.2      ! link to HQ-L3-SW (10.0.0.13)
+ security-level 100
+
+interface Vlan2
+ nameif outside
+ip address 192.168.43.2 255.255.255.0       !  AD network
+ security-level 0
+
+! Assign ports
+interface Ethernet0/1
+ switchport access vlan 1
+
+
+interface Ethernet0/0
+ switchport access vlan 2
+!
+! Static routes back to internal VLANs (so ASA can send replies to switch)
+! Head office VLANs
+route inside 192.168.10.0 255.255.255.192 10.0.0.13
+route inside 192.168.10.64 255.255.255.192 10.0.0.13
+route inside 192.168.10.128 255.255.255.192 10.0.0.13
+
+! Head office VLANs
+route inside 192.168.20.0 255.255.255.192 10.0.0.13
+route inside 192.168.20.64 255.255.255.192 10.0.0.13
+route inside 192.168.20.128 255.255.255.192 10.0.0.13
+
+
+!
+
+
+! NAT: no NAT for the internal subnets so AD sees real client Ips
+
+object network HO_VLAN_10
+  subnet 192.168.10.0 255.255.255.192
+  nat (inside,outside) no-proxy-arp route-lookup
+object network HO_VLAN_20
+  subnet 192.168.10.64 255.255.255.192
+  nat (inside,outside) no-proxy-arp route-lookup
+object network HO_VLAN_30
+  subnet 192.168.10.128 255.255.255.192
+  nat (inside,outside) no-proxy-arp route-lookup
+
+object network BO_VLAN_10
+  subnet 192.168.20.0 255.255.255.192
+  nat (inside,outside) no-proxy-arp route-lookup
+object network BO_VLAN_20
+  subnet 192.168.20.64 255.255.255.192
+  nat (inside,outside) no-proxy-arp route-lookup
+object network BO_VLAN_30
+  subnet 192.168.20.128 255.255.255.192
+  nat (inside,outside) no-proxy-arp route-lookup
+
+
+
+!
+
+! ---------- NAT (Legacy – Packet Tracer Compatible) ----------
+! Create ACL for interesting traffic (NOT to be NATed)
+! Create a NAT Exemption ACL
+! Head Office 
+access-list NO-NAT permit ip 192.168.10.0 255.255.255.192 192.168.43.0 255.255.255.0
+access-list NO-NAT permit ip 192.168.10.64 255.255.255.192 192.168.43.0 255.255.255.0
+access-list NO-NAT permit ip 192.168.10.128 255.255.255.192 192.168.43.0 255.255.255.0
+
+! Branch office
+access-list NO-NAT permit ip 192.168.20.0 255.255.255.192 192.168.43.0 255.255.255.0
+access-list NO-NAT permit ip 192.168.20.64 255.255.255.192 192.168.43.0 255.255.255.0
+access-list NO-NAT permit ip 192.168.20.128 255.255.255.192 192.168.43.0 255.255.255.0
+
+APPLY NAT EXCEMPTION
+nat (inside) 0 access-list NO-NAT
+
+
+
+! ACLs — allow only necessary AD traffic (protect AD)
+! DNS UDP/53 , LDAP TCP/389 , Kerberos TCP/UDP 88 , SMB TCP/445
+! Permit Head Office networks
+
+access-list OUTSIDE-IN extended permit tcp 192.168.10.0 255.255.255.192 host 192.168.43.50 eq 389
+access-list OUTSIDE-IN extended permit udp 192.168.10.0 255.255.255.192 host 192.168.43.50 eq 53
+access-list OUTSIDE-IN extended permit tcp 192.168.10.0 255.255.255.192 host 192.168.43.50 eq 445
+
+access-list OUTSIDE-IN extended permit udp 192.168.10.0 255.255.255.192 host 192.168.43.50 eq 88
+access-list OUTSIDE-IN extended permit tcp 192.168.10.0 255.255.255.192 host 192.168.43.50 eq 88
+
+access-list OUTSIDE-IN extended permit tcp 192.168.10.64 255.255.255.192 host 192.168.43.50 eq 389
+access-list OUTSIDE-IN extended permit udp 192.168.10.64 255.255.255.192 host 192.168.43.50 eq 53
+access-list OUTSIDE-IN extended permit tcp 192.168.10.64 255.255.255.192 host 192.168.43.50 eq 
+445
+access-list OUTSIDE-IN extended permit udp 192.168.10.64 255.255.255.192 host 192.168.43.50 eq 88
+access-list OUTSIDE-IN extended permit tcp 192.168.10.64 255.255.255.192 host 192.168.43.50 eq 88
+
+
+
+
+access-list OUTSIDE-IN extended permit tcp 192.168.10.128 255.255.255.192 host 192.168.43.50 eq 389
+access-list OUTSIDE-IN extended permit udp 192.168.10.128 255.255.255.192 host 192.168.43.50 eq 53
+access-list OUTSIDE-IN extended permit tcp 192.168.10.128 255.255.255.192 host 192.168.43.50 eq 445
+
+access-list OUTSIDE-IN extended permit udp 192.168.10.128 255.255.255.192 host 192.168.43.50 eq 88
+access-list OUTSIDE-IN extended permit tcp 192.168.10.128 255.255.255.192 host 192.168.43.50 eq 88
+
+
+! Also permit branch networks
+access-list OUTSIDE-IN extended permit tcp 192.168.20.0 255.255.255.192 host 192.168.43.50 eq 389
+access-list OUTSIDE-IN extended permit udp 192.168.20.0 255.255.255.192 host 192.168.43.50 eq 53
+access-list OUTSIDE-IN extended permit tcp 192.168.20.0 255.255.255.192 host 192.168.43.50 eq 445
+access-list OUTSIDE-IN extended permit udp 192.168.20.0 255.255.255.192 host 192.168.43.50 eq 88
+access-list OUTSIDE-IN extended permit tcp 192.168.20.0 255.255.255.192 host 192.168.43.50 eq 88
+
+
+access-list OUTSIDE-IN extended permit tcp 192.168.20.64 255.255.255.192 host 192.168.43.50 eq 389
+access-list OUTSIDE-IN extended permit udp 192.168.20.64 255.255.255.192 host 192.168.43.50 eq 53
+access-list OUTSIDE-IN extended permit tcp 192.168.20.64 255.255.255.192 host 192.168.43.50 eq 445
+access-list OUTSIDE-IN extended permit udp 192.168.20.64 255.255.255.192 host 192.168.43.50 eq 88
+access-list OUTSIDE-IN extended permit tcp 192.168.20.64 255.255.255.192 host 192.168.43.50 eq 88
+
+
+access-list OUTSIDE-IN extended permit tcp 192.168.20.128 255.255.255.192 host 192.168.43.50 eq 389
+access-list OUTSIDE-IN extended permit udp 192.168.20.128 255.255.255.192 host 192.168.43.50 eq 53
+access-list OUTSIDE-IN extended permit tcp 192.168.20.128 255.255.255.192 host 192.168.43.50 eq 445
+access-list OUTSIDE-IN extended permit udp 192.168.20.128 255.255.255.192 host 192.168.43.50 eq 88
+access-list OUTSIDE-IN extended permit tcp 192.168.20.128 255.255.255.192 host 192.168.43.50 eq 88
+
+
+
+access-group OUTSIDE-IN in interface outside
+!
+! Allow inside->outside (inside to AD) — simple allow all inside to outside
+access-list INSIDE-OUT extended permit ip any any
+access-group INSIDE-OUT in interface inside
+!
+! Management
+ssh 192.168.43.0 255.255.255.0 inside
+http 192.168.43.0 255.255.255.0 inside
+!
+write memory

@@ -1,0 +1,25 @@
+!
+hostname BO-ACCESS
+!
+no ip domain-lookup
+
+! INTERFACES + VLAN CONFIG
+
+interface FastEthernet0/1
+  switchport access vlan 10
+  switchport mode access
+
+interface FastEthernet0/2
+  switchport access vlan 20
+  switchport mode access
+
+interface FastEthernet0/3
+  switchport access vlan 30
+  switchport mode access
+
+interface FastEthernet0/4
+  switchport trunk allowed vlan 10,20,30,40
+  switchport mode trunk
+
+! SAVE CONFIGURATIONS
+  write memory
